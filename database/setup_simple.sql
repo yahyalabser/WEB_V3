@@ -64,6 +64,58 @@ CREATE TABLE IF NOT EXISTS contrat (
     INDEX idx_car (car_id)
 );
 
+-- Table des administrateurs
+CREATE TABLE IF NOT EXISTS admin (
+    admin_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    nom_complet VARCHAR(100),
+    role ENUM('super_admin', 'admin', 'manager') DEFAULT 'admin',
+    actif BOOLEAN DEFAULT TRUE,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    derniere_connexion DATETIME,
+    INDEX idx_username (username),
+    INDEX idx_email (email)
+);
+
+-- Table des maintenances
+CREATE TABLE IF NOT EXISTS maintenance (
+    maintenance_id INT AUTO_INCREMENT PRIMARY KEY,
+    voiture_id INT NOT NULL,
+    type_maintenance ENUM('preventive', 'curative', 'controle_technique') NOT NULL,
+    description TEXT,
+    cout DECIMAL(10,2),
+    date_debut DATE,
+    date_fin_prevue DATE,
+    date_fin_reelle DATE,
+    statut ENUM('planifiee', 'en_cours', 'terminee', 'annulee') DEFAULT 'planifiee',
+    technicien VARCHAR(100),
+    notes TEXT,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (voiture_id) REFERENCES car(car_id) ON DELETE CASCADE,
+    INDEX idx_voiture (voiture_id),
+    INDEX idx_dates (date_debut, date_fin_prevue),
+    INDEX idx_statut (statut)
+);
+
+-- Table des paiements
+CREATE TABLE IF NOT EXISTS paiements (
+    paiement_id INT AUTO_INCREMENT PRIMARY KEY,
+    contrat_id INT NOT NULL,
+    montant DECIMAL(10,2) NOT NULL,
+    date_paiement DATETIME DEFAULT CURRENT_TIMESTAMP,
+    methode_paiement ENUM('espece', 'carte', 'virement', 'cheque', 'en_ligne') NOT NULL,
+    reference_paiement VARCHAR(100),
+    statut_paiement ENUM('en_attente', 'confirme', 'annule', 'rembourse') DEFAULT 'en_attente',
+    notes_paiement TEXT,
+    date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (contrat_id) REFERENCES contrat(contrat_id) ON DELETE CASCADE,
+    INDEX idx_contrat (contrat_id),
+    INDEX idx_statut (statut_paiement),
+    INDEX idx_dates (date_paiement)
+);
+
 -- Insérer des données de test
 
 -- Agences
@@ -73,6 +125,10 @@ INSERT INTO location (nom, adresse, ville, telephone, email) VALUES
 ('DriveEasy Marrakech', '78 Avenue Guéliz, Guéliz', 'Marrakech', '05 24 33 44 55', 'marrakech@driveeasy.ma'),
 ('DriveEasy Tanger', '12 Boulevard du 9 Avril, Tanger Ville', 'Tanger', '05 39 94 22 33', 'tanger@driveeasy.ma'),
 ('DriveEasy Fès', '33 Avenue des FAR, Ville Nouvelle', 'Fès', '05 35 60 11 22', 'fes@driveeasy.ma');
+
+-- Administrateur par défaut
+INSERT INTO admin (username, email, password_hash, nom_complet, role) VALUES
+('admin', 'admin@driveeasy.ma', '$2y$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Administrateur Principal', 'super_admin');
 
 -- Véhicules
 INSERT INTO car (matriculation, marque, model, annee, couleur, carburant, prix_jour, etat_car, location_id) VALUES
@@ -86,6 +142,13 @@ INSERT INTO car (matriculation, marque, model, annee, couleur, carburant, prix_j
 ('66666-H-8', 'BMW', 'Série 1', 2023, 'Blanc', 'Diesel', 550.00, 'unavailable', 5),
 ('77777-I-9', 'Seat', 'Ibiza', 2024, 'Gris', 'Essence', 360.00, 'available', 1),
 ('88888-J-10', 'Kia', 'Rio', 2023, 'Bleu', 'Essence', 340.00, 'available', 2);
+
+-- Maintenances planifiées
+INSERT INTO maintenance (voiture_id, type_maintenance, description, cout, date_debut, date_fin_prevue, statut, technicien) VALUES
+(4, 'preventive', 'Vidange et filtres', 450.00, '2024-01-15', '2024-01-16', 'planifiee', 'Technicien A'),
+(8, 'curative', 'Réparation freins avant', 1200.00, '2024-01-10', '2024-01-12', 'en_cours', 'Technicien B'),
+(2, 'controle_technique', 'Contrôle technique annuel', 300.00, '2024-02-01', '2024-02-01', 'planifiee', 'Centre CT'),
+(5, 'preventive', 'Révision pneumatiques', 250.00, '2024-01-20', '2024-01-20', 'planifiee', 'Technicien C');
 
 -- Clients
 INSERT INTO client (first_name, last_name, email, telephone_client, ville) VALUES
@@ -109,23 +172,10 @@ INSERT INTO contrat (client_id, car_id, date_debut, date_fin, prix_total, status
 (7, 7, '2025-12-18', '2025-12-23', 3250.00, 'active'),
 (8, 8, '2025-12-05', '2025-12-09', 2750.00, 'completed');
 
--- Compte admin par défaut
-INSERT INTO client (first_name, last_name, email, telephone_client, ville) VALUES
-('Admin', 'DriveEasy', 'admin@driveeasy.ma', '05 22 33 44 55', 'Casablanca');
-
--- Mettre à jour le statut des véhicules selon les réservations actives
-UPDATE car SET etat_car = 'unavailable' 
-WHERE car_id IN (
-    SELECT car_id FROM contrat 
-    WHERE status_contrat IN ('active', 'pending') 
-    AND date_debut <= CURDATE() 
-    AND date_fin >= CURDATE()
-);
-
--- Afficher un résumé
-SELECT 
-    'Database created successfully!' as message,
-    (SELECT COUNT(*) FROM location) as agencies,
-    (SELECT COUNT(*) FROM car WHERE etat_car != 'deleted') as vehicles,
-    (SELECT COUNT(*) FROM client) as clients,
-    (SELECT COUNT(*) FROM contrat) as reservations;
+-- Paiements
+INSERT INTO paiements (contrat_id, montant, date_paiement, methode_paiement, reference_paiement, statut_paiement, notes_paiement) VALUES
+(1, 1750.00, '2025-12-01 10:30:00', 'carte', 'CARD-001', 'confirme', 'Paiement par carte bancaire'),
+(2, 1600.00, '2025-12-08 14:15:00', 'espece', 'CASH-002', 'confirme', 'Paiement en espèces'),
+(3, 2000.00, '2025-12-15 09:00:00', 'virement', 'VIR-003', 'en_attente', 'Virement bancaire en attente'),
+(6, 2250.00, '2025-12-10 16:45:00', 'carte', 'CARD-004', 'confirme', 'Paiement carte crédit'),
+(8, 2750.00, '2025-12-04 11:20:00', 'cheque', 'CHQ-005', 'confirme', 'Chèque certifié');

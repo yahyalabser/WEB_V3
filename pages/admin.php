@@ -1,7 +1,13 @@
 <?php
-    require_once __DIR__ . '/../includes/functions_simple.php';
+require_once __DIR__ . '/../includes/functions_simple.php';
 
-    // Traiter formulaire
+// Vérifier si l'utilisateur est connecté
+if (!is_logged()) {
+    flash('error', 'Veuillez vous connecter pour accéder à cette page');
+    redirect('?page=login');
+}
+
+// Traiter formulaire
     if ($_POST && isset($_POST['create_reservation'])) {
         if (!verify_csrf($_POST['csrf_token'])) {
             flash('error', 'Token invalide');

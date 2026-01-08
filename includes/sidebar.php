@@ -3,6 +3,8 @@
     $menu = [
         'admin' => ['Dashboard', 'fas fa-tachometer-alt'],
         'vehicles' => ['Véhicules', 'fas fa-car'],
+        'maintenance' => ['Maintenance', 'fas fa-wrench'],
+        'paiements' => ['Paiements', 'fas fa-credit-card'],
         'reservations' => ['Réservations', 'fas fa-calendar-check'],
         'clients' => ['Clients', 'fas fa-users'],
         'agences' => ['Agences', 'fas fa-map-marker-alt']
@@ -24,6 +26,21 @@
         </div>
     </div>
     
+    <!-- Infos utilisateur connecté -->
+    <!-- <?php if (is_logged()): ?>
+    <div class="px-4 pb-4 border-b border-blue-700">
+        <div class="flex items-center gap-3 p-3 bg-blue-800/50 rounded-lg">
+            <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                <i class="fas fa-user text-white text-sm"></i>
+            </div>
+            <div class="flex-1">
+                <div class="text-sm font-medium text-white"><?= $_SESSION['nom_complet'] ?></div>
+                <div class="text-xs text-blue-300 capitalize"><?= $_SESSION['role'] ?></div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?> -->
+    
     <!-- Menu -->
     <nav class="px-4">
         <?php foreach($menu as $url => $item): 
@@ -39,6 +56,19 @@
         </a>
         <?php endforeach; ?>
     </nav>
+    
+    <!-- Bouton déconnexion -->
+    <?php if (is_logged()): ?>
+    <div class="px-4 mt-6 pt-4 border-t border-blue-700">
+        <form method="POST" action="?page=logout" class="w-full">
+            <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
+            <button type="submit" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-red-300 hover:bg-red-900 hover:text-white transition-all duration-200">
+                <i class="fas fa-sign-out-alt w-5 text-center"></i>
+                <span>Déconnexion</span>
+            </button>
+        </form>
+    </div>
+    <?php endif; ?>
 </div>
 
 <!-- Overlay pour mobile -->
