@@ -1,13 +1,12 @@
 <?php
-// sidebar.php
-$current_page = $_GET['page'] ?? 'admin';
-$menu = [
-    'admin' => ['Dashboard', 'fas fa-tachometer-alt'],
-    'vehicles' => ['Véhicules', 'fas fa-car'],
-    'reservations' => ['Réservations', 'fas fa-calendar-check'],
-    'clients' => ['Clients', 'fas fa-users'],
-    'agences' => ['Agences', 'fas fa-map-marker-alt']
-];
+    $current_page = $_GET['page'] ?? 'admin';
+    $menu = [
+        'admin' => ['Dashboard', 'fas fa-tachometer-alt'],
+        'vehicles' => ['Véhicules', 'fas fa-car'],
+        'reservations' => ['Réservations', 'fas fa-calendar-check'],
+        'clients' => ['Clients', 'fas fa-users'],
+        'agences' => ['Agences', 'fas fa-map-marker-alt']
+    ];
 ?>
 
 <!-- SIDEBAR DYNAMIQUE -->
@@ -46,13 +45,13 @@ $menu = [
 <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 lg:hidden hidden" onclick="toggleSidebar()"></div>
 
 <script>
-function toggleSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    sidebar.classList.toggle('-translate-x-full');
-    overlay.classList.toggle('hidden');
-}
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        sidebar.classList.toggle('-translate-x-full');
+        overlay.classList.toggle('hidden');
+    }
 
-// Menu toggle pour mobile
-document.getElementById('menuToggle')?.addEventListener('click', toggleSidebar);
+    // Menu toggle pour mobile
+    document.getElementById('menuToggle')?.addEventListener('click', toggleSidebar);
 </script>

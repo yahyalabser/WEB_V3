@@ -41,7 +41,7 @@ $csrf = csrf_token();
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-gray-50 min-h-screen">
-    <?php include __DIR__ . '/../includes/sidebar.php'; ?>
+    <?php include __DIR__ . '/../../includes/sidebar.php'; ?>
     
     <div class="lg:ml-64">
         <div class="bg-white shadow px-6 py-4 sticky top-0 z-40">

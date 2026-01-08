@@ -1,0 +1,400 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+
+% Configuration des couleurs
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{driveblue}{RGB}{41,128,185}
+\definecolor{drivegreen}{RGB}{39,174,96}
+\definecolor{driveorange}{RGB}{230,126,34}
+
+% Configuration du code
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    frame=single,
+    rulecolor=\color{black!30}
+}
+\lstset{style=mystyle}
+
+% Configuration des liens
+\hypersetup{
+    colorlinks=true,
+    linkcolor=driveblue,
+    filecolor=drivegreen,
+    urlcolor=driveorange,
+    citecolor=driveblue
+}
+
+% Informations du document
+\title{\textbf{DriveEasy - Système de Location de Véhicules}}
+\subtitle{Rapport de Projet - Analyse et Développement}
+\author{Équipe de Développement}
+\date{\today}
+
+\begin{document}
+
+% Page de titre
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    
+    % Logo (optionnel)
+    \begin{tikzpicture}
+        \node[circle,fill=driveblue,text=white,minimum size=2cm] at (0,0) {\Large\textbf{DE}};
+    \end{tikzpicture}
+    
+    \vspace{1cm}
+    
+    {\Huge \textbf{DriveEasy}}\\[0.5cm]
+    {\Large Système de Location de Véhicules}\\[1cm]
+    
+    {\large Rapport de Projet}\\[0.5cm]
+    {\large Analyse et Développement}\\[2cm]
+    
+    {\large Version 1.0}\\[0.3cm]
+    {\large \today}
+    
+    \vfill
+    
+    {\large Développé avec PHP, MySQL, Tailwind CSS}
+\end{titlepage}
+
+% Table des matières
+\tableofcontents
+\newpage
+
+% ===== SECTION 1: INTRODUCTION =====
+\section{Introduction}
+
+\subsection{Contexte du projet}
+DriveEasy est une application web de gestion de location de véhicules développée pour simplifier et optimiser la gestion d'un parc automobile. Ce système permet aux agences de gérer leurs véhicules, clients et réservations de manière efficace et intuitive.
+
+\subsection{Objectifs}
+\begin{itemize}
+    \item Simplifier la gestion du parc automobile
+    \item Optimiser les processus de réservation
+    \item Améliorer l'expérience utilisateur
+    \item Fournir des statistiques et rapports détaillés
+    \item Assurer la sécurité et la fiabilité des données
+\end{itemize}
+
+\subsection{Technologies utilisées}
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Technologie} & \textbf{Utilisation} \\
+\midrule
+PHP 8.x & Backend et logique métier \\
+MySQL & Base de données relationnelle \\
+Tailwind CSS & Framework CSS moderne \\
+Font Awesome & Icônes et éléments graphiques \\
+JavaScript & Interactions frontend \\
+HTML5 & Structure sémantique \\
+\bottomrule
+\end{tabular}
+\caption{Technologies principales du projet}
+\end{table}
+
+% ===== SECTION 2: ARCHITECTURE =====
+\section{Architecture du Système}
+
+\subsection{Architecture MVC simplifiée}
+Le projet utilise une architecture MVC (Modèle-Vue-Contrôleur) simplifiée :
+\begin{itemize}
+    \item \textbf{Modèle} : Fonctions d'accès aux données dans \texttt{functions\_simple.php}
+    \item \textbf{Vue} : Pages PHP dans le répertoire \texttt{pages/}
+    \item \textbf{Contrôleur} : Logique de traitement dans chaque page
+\end{itemize}
+
+\subsection{Structure des fichiers}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.8, transform shape]
+    \node[rectangle,draw,fill=driveblue!20] (root) at (0,0) {DriveEasy/};
+    \node[rectangle,draw,fill=drivegreen!20] (includes) at (-3,-1.5) {includes/};
+    \node[rectangle,draw,fill=drivegreen!20] (pages) at (0,-1.5) {pages/};
+    \node[rectangle,draw,fill=drivegreen!20] (database) at (3,-1.5) {database/};
+    \node[rectangle,draw,fill=driveorange!20] (uploads) at (0,-3) {uploads/};
+    
+    \draw[->] (root) -- (includes);
+    \draw[->] (root) -- (pages);
+    \draw[->] (root) -- (database);
+    \draw[->] (root) -- (uploads);
+\end{tikzpicture}
+\caption{Structure des répertoires du projet}
+\end{figure}
+
+\subsection{Base de données}
+Le schéma de la base de données comprend quatre tables principales :
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{2.5cm}p{6cm}}
+\toprule
+\textbf{Table} & \textbf{Description} \\
+\midrule
+\texttt{location} & Informations sur les agences de location \\
+\texttt{car} & Détails des véhicules du parc \\
+\texttt{client} & Informations sur les clients \\
+\texttt{contrat} & Réservations et contrats de location \\
+\bottomrule
+\end{tabular}
+\caption{Tables principales de la base de données}
+\end{table}
+
+% ===== SECTION 3: FONCTIONNALITÉS =====
+\section{Fonctionnalités}
+
+\subsection{Gestion des véhicules}
+\begin{itemize}
+    \item Ajout, modification et suppression de véhicules
+    \item Suivi du statut (disponible, indisponible, maintenance)
+    \item Gestion des caractéristiques techniques
+    \item Association avec les agences
+\end{itemize}
+
+\subsection{Gestion des clients}
+\begin{itemize}
+    \item Création et mise à jour des profils clients
+    \item Suivi des historiques de réservation
+    \item Validation des informations de contact
+\end{itemize}
+
+\subsection{Gestion des réservations}
+\begin{itemize}
+    \item Création de réservations avec calcul automatique des prix
+    \item Suivi des statuts (en attente, active, terminée)
+    \item Gestion des conflits de disponibilité
+    \item Traitement automatique des contrats expirés
+\end{itemize}
+
+\subsection{Tableau de bord}
+\begin{itemize}
+    \item Statistiques en temps réel
+    \item Alertes sur les contrats expirants
+    \item Réservations récentes
+    \item Actions rapides
+\end{itemize}
+
+% ===== SECTION 4: SÉCURITÉ =====
+\section{Sécurité}
+
+\subsection{Protection CSRF}
+Implémentation de tokens CSRF pour protéger contre les attaques Cross-Site Request Forgery :
+\begin{lstlisting}[language=PHP]
+function csrf_token() {
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+\end{lstlisting}
+
+\subsection{Validation des entrées}
+Nettoyage et validation systématique des données utilisateur :
+\begin{lstlisting}[language=PHP]
+function clean($data) {
+    if (is_array($data)) {
+        return array_map('clean', $data);
+    }
+    return htmlspecialchars(trim($data));
+}
+\end{lstlisting}
+
+\subsection{Configuration sécurisée}
+\begin{itemize}
+    \item Headers de sécurité HTTP
+    \item Protection contre l'exécution de scripts dans les uploads
+    \item Configuration sécurisée des sessions
+    \item Masquage des erreurs en production
+\end{itemize}
+
+% ===== SECTION 5: INTERFACE UTILISATEUR =====
+\section{Interface Utilisateur}
+
+\subsection{Design moderne}
+L'interface utilise Tailwind CSS pour un design moderne et responsive :
+\begin{itemize}
+    \item Gradients et animations fluides
+    \item Icônes Font Awesome
+    \item Sidebar navigation responsive
+    \item Cards et composants modernes
+\end{itemize}
+
+\subsection{Expérience utilisateur}
+\begin{itemize}
+    \item Messages flash pour le feedback utilisateur
+    \item Formulaires avec validation en temps réel
+    \item Navigation intuitive et cohérente
+    \item Adaptation mobile/desktop
+\end{itemize}
+
+\subsection{Accessibilité}
+\begin{itemize}
+    \item Structure sémantique HTML5
+    \item Labels descriptifs pour les formulaires
+    \item Contrastes de couleurs appropriés
+    \item Navigation au clavier possible
+\end{itemize}
+
+% ===== SECTION 6: PERFORMANCE =====
+\section{Performance et Optimisation}
+
+\subsection{Optimisations base de données}
+\begin{itemize}
+    \item Requêtes préparées pour la sécurité et performance
+    \item Indexation appropriée des tables
+    \item Connexion persistante à la base de données
+\end{itemize}
+
+\subsection{Optimisations frontend}
+\begin{itemize}
+    \item Compression GZIP activée
+    \item Cache navigateur configuré
+    \item CSS et JavaScript optimisés
+    \item Images et ressources optimisées
+\end{itemize}
+
+\subsection{Monitoring}
+\begin{itemize}
+    \item Système de logging intégré
+    \item Suivi des erreurs et exceptions
+    \item Statistiques d'utilisation
+\end{itemize}
+
+% ===== SECTION 7: DÉPLOIEMENT =====
+\section{Déploiement et Maintenance}
+
+\subsection{Configuration requise}
+\begin{itemize}
+    \item PHP 8.0 ou supérieur
+    \item MySQL 5.7 ou supérieur
+    \item Serveur web (Apache/Nginx)
+    \item Extensions PHP : mysqli, mbstring
+\end{itemize}
+
+\subsection{Processus d'installation}
+\begin{enumerate}
+    \item Configuration de la base de données
+    \item Importation du schéma SQL
+    \item Configuration des permissions
+    \item Test des fonctionnalités
+\end{enumerate}
+
+\subsection{Maintenance}
+\begin{itemize}
+    \item Sauvegarde régulière de la base de données
+    \item Monitoring des performances
+    \item Mises à jour de sécurité
+    \item Nettoyage des logs
+\end{itemize}
+
+% ===== SECTION 8: AMÉLIORATIONS FUTURES =====
+\section{Améliorations Futures}
+
+\subsection{Fonctionnalités prévues}
+\begin{itemize}
+    \item Système de gestion des utilisateurs et rôles
+    \item Module de facturation et paiement
+    \item API REST pour intégration mobile
+    \item Notifications email et SMS
+    \item Rapports avancés et exportation
+\end{itemize}
+
+\subsection{Améliorations techniques}
+\begin{itemize}
+    \item Migration vers un framework PHP (Laravel/Symfony)
+    \item Implémentation de tests unitaires
+    \item CI/CD pour le déploiement automatique
+    \item Conteneurisation avec Docker
+\end{itemize}
+
+% ===== CONCLUSION =====
+\section{Conclusion}
+
+Le projet DriveEasy représente une solution complète et moderne pour la gestion de location de véhicules. Grâce à son architecture robuste, son interface intuitive et ses fonctionnalités avancées, il répond aux besoins actuels du marché de la location automobile.
+
+Les points forts du système incluent :
+\begin{itemize}
+    \item Architecture modulaire et évolutive
+    \item Interface moderne et responsive
+    \item Sécurité renforcée
+    \item Performance optimisée
+    \item Maintenance facilitée
+\end{itemize}
+
+Ce projet constitue une base solide pour des développements futurs et peut facilement être adapté aux besoins spécifiques de différentes agences de location.
+
+% ===== ANNEXES =====
+\appendix
+\section{Annexes}
+
+\subsection{Configuration exemple}
+\begin{lstlisting}[language=PHP]
+// config.php
+define('DB_HOST', 'localhost');
+define('DB_NAME', 'driveeasy');
+define('DB_USER', 'username');
+define('DB_PASS', 'password');
+define('SITE_NAME', 'DriveEasy Location');
+\end{lstlisting}
+
+\subsection{Exemple de requête SQL}
+\begin{lstlisting}[language=SQL]
+SELECT c.*, cl.first_name, cl.last_name, cr.marque, cr.model
+FROM contrat c
+LEFT JOIN client cl ON c.client_id = cl.client_id
+LEFT JOIN car cr ON c.car_id = cr.car_id
+WHERE c.status_contrat = 'active'
+ORDER BY c.date_creation DESC;
+\end{lstlisting}
+
+\subsection{Structure de la base de données}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.7, transform shape]
+    % Tables
+    \node[rectangle,draw,fill=driveblue!20] (location) at (0,0) {location};
+    \node[rectangle,draw,fill=drivegreen!20] (car) at (4,0) {car};
+    \node[rectangle,draw,fill=driveorange!20] (client) at (0,-3) {client};
+    \node[rectangle,draw,fill=driveblue!20] (contrat) at (4,-3) {contrat};
+    
+    % Relations
+    \draw[->] (car) -- node[above,sloped] {location\_id} (location);
+    \draw[->] (contrat) -- node[above,sloped] {client\_id} (client);
+    \draw[->] (contrat) -- node[above,sloped] {car\_id} (car);
+\end{tikzpicture}
+\caption{Schéma relationnel de la base de données}
+\end{figure}
+
+\end{document}

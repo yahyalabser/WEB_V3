@@ -1,119 +1,119 @@
 <?php
-require_once __DIR__ . '/../includes/functions_simple.php';
+    require_once __DIR__ . '/../includes/functions_simple.php';
 
-// Traiter formulaire
-if ($_POST && isset($_POST['create_reservation'])) {
-    if (!verify_csrf($_POST['csrf_token'])) {
-        flash('error', 'Token invalide');
+    // Traiter formulaire
+    if ($_POST && isset($_POST['create_reservation'])) {
+        if (!verify_csrf($_POST['csrf_token'])) {
+            flash('error', 'Token invalide');
+            redirect('?page=admin');
+        }
+        
+        $client_id = (int)$_POST['client_id'];
+        $car_id = (int)$_POST['car_id'];
+        $start = clean($_POST['date_debut']);
+        $end = clean($_POST['date_fin']);
+        
+        if (!$client_id || !$car_id || !$start || !$end) {
+            flash('error', 'Champs requis manquants');
+        } elseif (!strtotime($start) || !strtotime($end) || $start >= $end) {
+            flash('error', 'Dates invalides');
+        } else {
+            if (!car_available($car_id, $start, $end)) {
+                flash('error', 'Véhicule non disponible');
+            } else {
+                $price = calc_price($car_id, $start, $end);
+                insert('contrat', [
+                    'client_id' => $client_id,
+                    'car_id' => $car_id,
+                    'date_debut' => $start,
+                    'date_fin' => $end,
+                    'status_contrat' => 'pending',
+                    'date_creation' => date('Y-m-d H:i:s'),
+                    'prix_total' => $price
+                ]);
+                
+                if ($start <= date('Y-m-d')) {
+                    update('car', ['etat_car' => 'unavailable'], 'car_id = ?', [$car_id]);
+                }
+                
+                flash('success', "Réservation créée - Prix: {$price}DH");
+            }
+        }
         redirect('?page=admin');
     }
-    
-    $client_id = (int)$_POST['client_id'];
-    $car_id = (int)$_POST['car_id'];
-    $start = clean($_POST['date_debut']);
-    $end = clean($_POST['date_fin']);
-    
-    if (!$client_id || !$car_id || !$start || !$end) {
-        flash('error', 'Champs requis manquants');
-    } elseif (!strtotime($start) || !strtotime($end) || $start >= $end) {
-        flash('error', 'Dates invalides');
-    } else {
-        if (!car_available($car_id, $start, $end)) {
-            flash('error', 'Véhicule non disponible');
-        } else {
-            $price = calc_price($car_id, $start, $end);
-            insert('contrat', [
-                'client_id' => $client_id,
-                'car_id' => $car_id,
-                'date_debut' => $start,
-                'date_fin' => $end,
-                'status_contrat' => 'pending',
-                'date_creation' => date('Y-m-d H:i:s'),
-                'prix_total' => $price
-            ]);
-            
-            if ($start <= date('Y-m-d')) {
-                update('car', ['etat_car' => 'unavailable'], 'car_id = ?', [$car_id]);
-            }
-            
-            flash('success', "Réservation créée - Prix: {$price}DH");
+
+    // Traiter contrats expirés
+    if (isset($_GET['action']) && $_GET['action'] === 'process_expired') {
+        // Date de référence pour les tests (décembre 2025)
+        $reference_date = $_GET['test_date'] ?? '2025-12-31';
+        
+        $result = query("
+            UPDATE contrat SET status_contrat = 'completed' 
+            WHERE status_contrat IN ('active', 'pending') 
+            AND date_fin < ?
+        ", [$reference_date]);
+        
+        $updated_count = db()->affected_rows;
+        
+        // Libérer véhicules
+        $cars = fetch_all("
+            SELECT DISTINCT c.car_id FROM car c
+            JOIN contrat ct ON c.car_id = ct.car_id
+            WHERE ct.status_contrat = 'completed' 
+            AND ct.date_fin < ?
+            AND c.etat_car = 'unavailable'
+            AND NOT EXISTS (
+                SELECT 1 FROM contrat ct2 
+                WHERE ct2.car_id = c.car_id 
+                AND ct2.status_contrat IN ('active', 'pending')
+                AND ct2.date_fin >= ?
+            )
+        ", [$reference_date, $reference_date]);
+        
+        foreach ($cars as $car) {
+            update('car', ['etat_car' => 'available'], 'car_id = ?', [$car['car_id']]);
         }
+        
+        $count = count($cars);
+        flash('success', "Contrats expirés traités - {$updated_count} contrat(s) mis à jour, {$count} véhicule(s) libéré(s)");
+        redirect('?page=admin');
     }
-    redirect('?page=admin');
-}
 
-// Traiter contrats expirés
-if (isset($_GET['action']) && $_GET['action'] === 'process_expired') {
-    // Date de référence pour les tests (décembre 2025)
-    $reference_date = $_GET['test_date'] ?? '2025-12-31';
-    
-    $result = query("
-        UPDATE contrat SET status_contrat = 'completed' 
-        WHERE status_contrat IN ('active', 'pending') 
-        AND date_fin < ?
-    ", [$reference_date]);
-    
-    $updated_count = db()->affected_rows;
-    
-    // Libérer véhicules
-    $cars = fetch_all("
-        SELECT DISTINCT c.car_id FROM car c
-        JOIN contrat ct ON c.car_id = ct.car_id
-        WHERE ct.status_contrat = 'completed' 
-        AND ct.date_fin < ?
-        AND c.etat_car = 'unavailable'
-        AND NOT EXISTS (
-            SELECT 1 FROM contrat ct2 
-            WHERE ct2.car_id = c.car_id 
-            AND ct2.status_contrat IN ('active', 'pending')
-            AND ct2.date_fin >= ?
-        )
-    ", [$reference_date, $reference_date]);
-    
-    foreach ($cars as $car) {
-        update('car', ['etat_car' => 'available'], 'car_id = ?', [$car['car_id']]);
-    }
-    
-    $count = count($cars);
-    flash('success', "Contrats expirés traités - {$updated_count} contrat(s) mis à jour, {$count} véhicule(s) libéré(s)");
-    redirect('?page=admin');
-}
+    // Données
+    $stats = fetch("
+        SELECT 
+            (SELECT COUNT(*) FROM car WHERE etat_car = 'available') as vehicles,
+            (SELECT COUNT(*) FROM contrat WHERE status_contrat = 'active') as reservations,
+            (SELECT COUNT(*) FROM location) as locations,
+            (SELECT COUNT(*) FROM client) as clients
+    ");
 
-// Données
-$stats = fetch("
-    SELECT 
-        (SELECT COUNT(*) FROM car WHERE etat_car = 'available') as vehicles,
-        (SELECT COUNT(*) FROM contrat WHERE status_contrat = 'active') as reservations,
-        (SELECT COUNT(*) FROM location) as locations,
-        (SELECT COUNT(*) FROM client) as clients
-");
+    $expiring = fetch_all("
+        SELECT c.*, cl.first_name, cl.last_name, cr.marque, cr.model,
+            DATEDIFF(c.date_fin, CURDATE()) as days_left
+        FROM contrat c
+        LEFT JOIN client cl ON c.client_id = cl.client_id
+        LEFT JOIN car cr ON c.car_id = cr.car_id
+        WHERE c.status_contrat IN ('active', 'pending')
+        AND c.date_fin BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+        ORDER BY c.date_fin ASC
+        LIMIT 5
+    ");
 
-$expiring = fetch_all("
-    SELECT c.*, cl.first_name, cl.last_name, cr.marque, cr.model,
-           DATEDIFF(c.date_fin, CURDATE()) as days_left
-    FROM contrat c
-    LEFT JOIN client cl ON c.client_id = cl.client_id
-    LEFT JOIN car cr ON c.car_id = cr.car_id
-    WHERE c.status_contrat IN ('active', 'pending')
-    AND c.date_fin BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
-    ORDER BY c.date_fin ASC
-    LIMIT 5
-");
+    $recent = fetch_all("
+        SELECT c.*, cl.first_name, cl.last_name, cr.marque, cr.model
+        FROM contrat c
+        LEFT JOIN client cl ON c.client_id = cl.client_id
+        LEFT JOIN car cr ON c.car_id = cr.car_id
+        ORDER BY c.date_creation DESC
+        LIMIT 5
+    ");
 
-$recent = fetch_all("
-    SELECT c.*, cl.first_name, cl.last_name, cr.marque, cr.model
-    FROM contrat c
-    LEFT JOIN client cl ON c.client_id = cl.client_id
-    LEFT JOIN car cr ON c.car_id = cr.car_id
-    ORDER BY c.date_creation DESC
-    LIMIT 5
-");
+    $clients = fetch_all("SELECT client_id, first_name, last_name FROM client ORDER BY last_name, first_name");
+    $cars = fetch_all("SELECT car_id, matriculation, marque, model, prix_jour FROM car WHERE etat_car = 'available' ORDER BY marque, model");
 
-$clients = fetch_all("SELECT client_id, first_name, last_name FROM client ORDER BY last_name, first_name");
-$cars = fetch_all("SELECT car_id, matriculation, marque, model, prix_jour FROM car WHERE etat_car = 'available' ORDER BY marque, model");
-
-$message = get_flash();
-$csrf = csrf_token();
+    $message = get_flash();
+    $csrf = csrf_token();
 ?>
 <!DOCTYPE html>
 <html lang="fr">

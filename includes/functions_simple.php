@@ -1,9 +1,6 @@
 <?php
 require_once 'config.php';
 
-// Constantes
-define('UPLOAD_PATH', __DIR__ . '/../uploads/');
-
 // Database simple
 function db() {
     static $conn = null;
@@ -93,9 +90,9 @@ function get_flash() {
     return $flash;
 }
 
-function is_logged() {
-    return isset($_SESSION['user_id']);
-}
+// function is_logged() {
+//     return isset($_SESSION['user_id']);
+// }
 
 function csrf_token() {
     if (empty($_SESSION['csrf'])) {
@@ -124,27 +121,7 @@ function days_between($date1, $date2) {
     return (new DateTime($date2))->diff(new DateTime($date1))->days;
 }
 
-function upload_file($file, $dir) {
-    $target = UPLOAD_PATH . $dir . '/';
-    if (!is_dir($target)) mkdir($target, 0755, true);
-    
-    $name = uniqid() . '_' . basename($file['name']);
-    $path = $target . $name;
-    
-    $allowed = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
-    $max_size = 5 * 1024 * 1024; // 5MB
-    
-    if (!in_array($file['type'], $allowed)) {
-        return ['error' => 'Type non autorisé'];
-    }
-    if ($file['size'] > $max_size) {
-        return ['error' => 'Fichier trop volumineux'];
-    }
-    if (move_uploaded_file($file['tmp_name'], $path)) {
-        return ['success' => true, 'file' => $name];
-    }
-    return ['error' => 'Upload échoué'];
-}
+
 
 // Véhicule disponible
 function car_available($car_id, $start, $end, $exclude_id = null) {
@@ -190,10 +167,4 @@ function valid_email($email) {
     return filter_var($email, FILTER_VALIDATE_EMAIL);
 }
 
-// Générer slug
-function slug($text) {
-    $text = strtolower($text);
-    $text = preg_replace('/[^a-z0-9]+/', '-', $text);
-    return trim($text, '-');
-}
 ?>
